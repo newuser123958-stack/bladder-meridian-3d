@@ -9,6 +9,7 @@ import { buildMeridianCurve } from './meridian-path.js';
 import { associations, createEffects } from './effects.js';
 import { createLocatingGuide } from './locating-guide.js';
 import { projectMarker } from './marker-projection.js';
+import { pickMarker } from './marker-picking.js';
 import { createTactileTherapy, THERAPY_MODES } from './tactile-therapy.js';
 import { createSoundEffects } from './sound-fx.js';
 import {
@@ -770,18 +771,78 @@ export function mountAcupointAtlas(container, options = {}) {
     return pt;
   }
 
+  // Fingers wobble more than a mouse, so a tap may drift further before it counts as a drag.
+  const tapSlop = (e) => (e.pointerType === 'touch' ? 12 : 5);
+  const activePointers = new Set();
+  let freeTilt = false;
+  let isMarkerHidden = () => false;
+
+  const markerAt = (e) => {
+    const r = renderer.domElement.getBoundingClientRect();
+    return pickMarker(markers.filter((m) => m.mesh.visible), camera, {
+      x: e.clientX - r.left,
+      y: e.clientY - r.top,
+      width: r.width,
+      height: r.height,
+      radius: e.pointerType === 'touch' ? 26 : 12,
+      isHidden: (m) => isMarkerHidden(m),
+    });
+  };
+
+  /** Keeps the current tilt unless the camera is flying or the middle button asks for a free orbit. */
+  const lockTilt = () => {
+    if (flyAnim || freeTilt) {
+      controls.minPolarAngle = 0.1;
+      controls.maxPolarAngle = Math.PI - 0.03;
+      return;
+    }
+    const offset = camera.position.clone().sub(controls.target);
+    const tilt = Math.min(Math.PI - 0.03, Math.max(0.1, Math.acos(offset.y / offset.length())));
+    controls.minPolarAngle = controls.maxPolarAngle = tilt;
+  };
+
+  /** Slides the view along the body so the skin follows the finger. */
+  const slideVertically = (pixels) => {
+    const viewHeight = 2 * camera.position.distanceTo(controls.target) * Math.tan((camera.fov * Math.PI) / 360);
+    const wanted = controls.target.y + (pixels * viewHeight) / renderer.domElement.clientHeight;
+    const shift = Math.min(7.9, Math.max(0.2, wanted)) - controls.target.y;
+    controls.target.y += shift;
+    camera.position.y += shift;
+  };
+
   const onPointerDown = (e) => {
-    down = { x: e.clientX, y: e.clientY, prevX: e.clientX, prevY: e.clientY, travel: 0 };
+    activePointers.add(e.pointerId);
+    freeTilt = e.button === 1;
+    // A second finger means pinch or pan, which OrbitControls handles; it is never a tap.
+    down =
+      activePointers.size > 1
+        ? null
+        : {
+            x: e.clientX,
+            y: e.clientY,
+            prevX: e.clientX,
+            prevY: e.clientY,
+            travel: 0,
+            slides: e.button === 0 && !e.shiftKey && !e.ctrlKey && !e.metaKey,
+          };
+  };
+
+  const onPointerCancel = (e) => {
+    activePointers.delete(e.pointerId);
+    down = null;
+    freeTilt = false;
   };
 
   let ray, pointer;
   const onPointerMove = (e) => {
     if (!renderer || !ray || !camera) return;
     if (down) {
-      down.travel += Math.hypot(e.clientX - down.prevX, e.clientY - down.prevY);
+      const dy = e.clientY - down.prevY;
+      down.travel += Math.hypot(e.clientX - down.prevX, dy);
       down.prevX = e.clientX;
       down.prevY = e.clientY;
-      if (down.travel > 5) {
+      if (down.travel > tapSlop(e)) {
+        if (down.slides) slideVertically(dy);
         if (overlays.hoverTipEl) overlays.hoverTipEl.hidden = true;
         return;
       }
@@ -806,9 +867,10 @@ export function mountAcupointAtlas(container, options = {}) {
       }
       return;
     }
-    const hits = ray.intersectObjects(markers.filter((m) => m.mesh.visible).map((m) => m.hitMesh));
-    if (hits.length > 0 && hits[0].object.userData.id !== undefined) {
-      const id = hits[0].object.userData.id;
+    if (e.pointerType === 'touch') return;
+    const hovered = markerAt(e);
+    if (hovered) {
+      const id = hovered.p.id;
       hoveredId = id;
       renderer.domElement.style.cursor = 'pointer';
       const pt = acupoints[id];
@@ -832,17 +894,19 @@ export function mountAcupointAtlas(container, options = {}) {
 
   const onPointerUp = (e) => {
     const dragInfo = down;
+    activePointers.delete(e.pointerId);
     down = null;
+    freeTilt = false;
     if (!renderer || !ray || !camera || !dragInfo) return;
     const endStep = Math.hypot(e.clientX - dragInfo.prevX, e.clientY - dragInfo.prevY);
-    if (dragInfo.travel + endStep > 6 || Math.hypot(e.clientX - dragInfo.x, e.clientY - dragInfo.y) > 5) return;
+    if (e.button !== 0 || dragInfo.travel + endStep > tapSlop(e) + 1) return;
     const r = renderer.domElement.getBoundingClientRect();
     pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects([...markers.filter((m) => m.mesh.visible).map((m) => m.hitMesh), ...body])[0];
-    if (!hit) return;
 
     if (isQuizPending()) {
+      const hit = ray.intersectObjects([...markers.filter((m) => m.mesh.visible).map((m) => m.hitMesh), ...body])[0];
+      if (!hit) return;
       const targetPt = modeledByCode[state.quizTargetCode];
       const candidates = markers.filter((m) => m.p.code === state.quizTargetCode);
       if (targetPt && candidates.length) {
@@ -871,10 +935,15 @@ export function mountAcupointAtlas(container, options = {}) {
       return;
     }
 
-    if (hit.object.userData.id !== undefined) {
-      stopTour();
-      selectPoint(hit.object.userData.id, { focus: true });
+    const picked = markerAt(e);
+    if (!picked) return;
+    stopTour();
+    if (picked.p.bilateral && picked.side !== state.side) {
+      state.side = picked.side;
+      rebuildComboRings();
+      options.onSideChange?.(picked.side);
     }
+    selectPoint(picked.p.id, { focus: true });
   };
 
   try {
@@ -899,8 +968,11 @@ export function mountAcupointAtlas(container, options = {}) {
     controls.maxDistance = 19.5;
     controls.maxPolarAngle = Math.PI - 0.03;
     controls.minPolarAngle = 0.1;
+    // Dragging turns the body sideways and slides it up or down; the middle button tilts freely.
+    controls.mouseButtons.MIDDLE = T.MOUSE.ROTATE;
     controls.addEventListener('start', () => {
       flyAnim = null;
+      lockTilt();
     });
 
     camera.position.set(0, 4.28, options.view === 'back' ? -12.6 : 12.6);
@@ -1189,6 +1261,7 @@ export function mountAcupointAtlas(container, options = {}) {
     renderer.domElement.addEventListener('pointerdown', onPointerDown);
     renderer.domElement.addEventListener('pointermove', onPointerMove);
     renderer.domElement.addEventListener('pointerup', onPointerUp);
+    renderer.domElement.addEventListener('pointercancel', onPointerCancel);
 
     const syncSize = () => {
       const r = container.getBoundingClientRect();
@@ -1236,6 +1309,8 @@ export function mountAcupointAtlas(container, options = {}) {
       return Boolean(occ && occ.distance < dist - 0.065);
     };
 
+    isMarkerHidden = (m) => isSurfaceOccluded(m.mesh.position, m.normal);
+
     const animate = (time = 0) => {
       rafId = requestAnimationFrame(animate);
 
@@ -1250,6 +1325,7 @@ export function mountAcupointAtlas(container, options = {}) {
       skinUniforms.uTime.value = time * 0.001;
       controls.autoRotate = state.autoRotate;
       controls.autoRotateSpeed = 0.65;
+      lockTilt();
       controls.update();
 
       if (compassMesh) {
@@ -1824,6 +1900,7 @@ export function mountAcupointAtlas(container, options = {}) {
         renderer.domElement.removeEventListener('pointerdown', onPointerDown);
         renderer.domElement.removeEventListener('pointermove', onPointerMove);
         renderer.domElement.removeEventListener('pointerup', onPointerUp);
+        renderer.domElement.removeEventListener('pointercancel', onPointerCancel);
         renderer.domElement.remove();
       }
       controls?.dispose();

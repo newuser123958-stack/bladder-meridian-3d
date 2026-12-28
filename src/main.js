@@ -568,6 +568,9 @@ const atlas = mountAcupointAtlas($('#canvas'), {
     pinLocFormulaEl: $('#pinLocFormula'),
     hoverTipEl: $('#hoverTip'),
   },
+  onSideChange(side) {
+    $('#sideChoice').value = String(side);
+  },
   onSelect(pt, meta) {
     renderDossier(pt, meta?.guideSpec || null);
   },

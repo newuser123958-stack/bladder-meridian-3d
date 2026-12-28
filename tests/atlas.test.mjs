@@ -42,6 +42,7 @@ import { createHuman, nearestSurface } from '../src/scene/human-model.js';
 import { buildFlowCurve, countInside, createInsideTest } from '../src/scene/flow-curve.js';
 import { buildMeridianCurve } from '../src/scene/meridian-path.js';
 import { createLocatingGuide } from '../src/scene/locating-guide.js';
+import { pickMarker } from '../src/scene/marker-picking.js';
 import { DORSAL_FOOT_POINTS, INNER_POINTS, projectMarker } from '../src/scene/marker-projection.js';
 import * as THREE from '../src/vendor/three.module.js';
 
@@ -251,6 +252,20 @@ test('every point with a pregnancy caution also shows the prominent alert', () =
     if (/[孕妊]/.test(caution || '')) assert.match(safetyAlerts[code] || '', /孕期慎用/, `${code} needs a pregnancy alert`);
   }
   for (const code of ['CV3', 'CV4', 'CV6', 'GB21', 'LI4', 'SP6']) assert.match(safetyAlerts[code], /孕期慎用/);
+});
+
+test('tapping near an acupoint picks the closest visible one', () => {
+  const camera = new THREE.PerspectiveCamera(38, 0.6, 0.1, 100);
+  camera.position.set(0, 4, -12.6);
+  camera.lookAt(0, 4, 0);
+  camera.updateMatrixWorld(true);
+  const at = (name, x, y, z = 0) => ({ name, mesh: { position: new THREE.Vector3(x, y, z) } });
+  const markers = [at('near', 0, 4), at('beside', 0.25, 4), at('behind camera', 0, 4, -20)];
+  const pick = (x, y, hidden = []) =>
+    pickMarker(markers, camera, { x, y, width: 360, height: 600, radius: 26, isHidden: (m) => hidden.includes(m.name) })?.name;
+  assert.equal(pick(184, 306), 'near');
+  assert.equal(pick(184, 306, ['near']), 'beside');
+  assert.equal(pick(300, 100), undefined);
 });
 
 test('inner-side points sit on the inner face of the limb', () => {

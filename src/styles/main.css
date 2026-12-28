@@ -3661,6 +3661,11 @@ footer a {
   .pin-loc-card {
     width: 186px;
     padding: 6px 8px;
+    /* The card covers much of a phone screen: let taps and drags through to the body. */
+    pointer-events: none;
+  }
+  .pin-loc-card button {
+    pointer-events: auto;
   }
   .bottom-tools {
     bottom: 12px;
