@@ -244,6 +244,15 @@ test('Bladder flow arcs stay outside the body from the rendered marker positions
   assert.deepEqual(clipped, []);
 });
 
+test('every point with a pregnancy caution also shows the prominent alert', () => {
+  const modeled = new Set(modeledAcupoints.map((p) => p.code));
+  for (const code of Object.keys(safetyAlerts)) assert.ok(modeled.has(code), `${code} alert has no 3D point`);
+  for (const [code, { caution }] of Object.entries(locatingMethods)) {
+    if (/[孕妊]/.test(caution || '')) assert.match(safetyAlerts[code] || '', /孕期慎用/, `${code} needs a pregnancy alert`);
+  }
+  for (const code of ['CV3', 'CV4', 'CV6', 'GB21', 'LI4', 'SP6']) assert.match(safetyAlerts[code], /孕期慎用/);
+});
+
 test('inner-side points sit on the inner face of the limb', () => {
   const human = createHuman();
   human.updateMatrixWorld(true);
