@@ -1380,6 +1380,8 @@ for(const [code,entry] of Object.entries(regionalAssociations)){
  associations[code]={kind:'传统主治区域示意',source:entry.source,targets,note:'传统资料选录关联：'+targets.map(t=>t[0]).join('、')+'。动态线用于展示区域关联，不代表神经、血管或已证实的生理作用路径；完整描述见资料来源。'};
 }
 
+const AREA_OPACITY=.78;
+
 export function createEffects(scene,container,humanMesh=null){
  const group=new T.Group();scene.add(group);let paths=[],labels=[],shaders=[],paused=false,enabled=true;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let elapsed=0,lastTime=null;
  const isInside=humanMesh?createInsideTest(humanMesh):null;
@@ -1395,6 +1397,18 @@ export function createEffects(scene,container,humanMesh=null){
   gctx.fillStyle=g;gctx.fillRect(0,0,64,64);
  }
  const glowTex=new T.CanvasTexture(glowCanvas);
+ // An area, not a point: flat and even in the middle with a soft edge, so it is never mistaken for an acupoint.
+ const areaCanvas=document.createElement('canvas');areaCanvas.width=areaCanvas.height=128;
+ const actx=areaCanvas.getContext('2d');
+ if(actx){
+  const g=actx.createRadialGradient(64,64,0,64,64,64);
+  g.addColorStop(0,'rgba(255,255,255,.62)');
+  g.addColorStop(.45,'rgba(255,255,255,.55)');
+  g.addColorStop(.75,'rgba(255,255,255,.2)');
+  g.addColorStop(1,'rgba(255,255,255,0)');
+  actx.fillStyle=g;actx.fillRect(0,0,128,128);
+ }
+ const areaTex=new T.CanvasTexture(areaCanvas);
  const flowVert=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`;
  const flowFrag=`
   uniform float uTime;
@@ -1406,7 +1420,7 @@ export function createEffects(scene,container,humanMesh=null){
    vec3 base=mix(gold,cyan,smoothstep(0.05,0.95,vUv.x));
    float wave=pow(0.5+0.5*sin((vUv.x*2.4-uTime*0.85+uOffset)*6.28318),7.0);
    vec3 col=mix(base,vec3(1.0,0.98,0.88),wave*0.82);
-   float alpha=0.38+0.56*wave;
+   float alpha=(0.38+0.56*wave)*(1.0-smoothstep(0.84,0.98,vUv.x));
    gl_FragColor=vec4(col,alpha);
   }`;
  function clear(){for(const l of labels)l.remove();labels=[];shaders=[];group.traverse(o=>{o.geometry?.dispose();if(o.material&&o.material.map!==glowTex)o.material.dispose();});group.clear();paths=[];}
@@ -1448,15 +1462,13 @@ export function createEffects(scene,container,humanMesh=null){
    haloGroup.position.copy(end);
    haloGroup.quaternion.setFromUnitVectors(zAxis,endNormal);
    haloGroup.renderOrder=10;
-   const innerRing=new T.Mesh(new T.RingGeometry(.030,.034,48),new T.MeshBasicMaterial({color:0x91c4ac,side:T.DoubleSide,transparent:true,opacity:.72,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
-   const outerRing=new T.Mesh(new T.RingGeometry(.048,.051,48),new T.MeshBasicMaterial({color:0xd9b975,side:T.DoubleSide,transparent:true,opacity:.38,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
-   const coreGlow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x91c4ac,transparent:true,opacity:.24,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
-   coreGlow.scale.set(.09,.09,1);
-   haloGroup.add(innerRing,outerRing,coreGlow);group.add(haloGroup);
+   // Hidden parts are already ruled out in update(), so skip the depth test and let it lie over curved skin.
+   const area=new T.Mesh(new T.PlaneGeometry(.26,.26),new T.MeshBasicMaterial({map:areaTex,color:0x5fc9a0,side:T.DoubleSide,transparent:true,opacity:AREA_OPACITY,depthTest:false,depthWrite:false}));
+   haloGroup.add(area);group.add(haloGroup);
    const label=document.createElement('span');label.className='effect-label';
    label.innerHTML=`<i class="effect-dot"></i><span>${name}</span>`;
    container.appendChild(label);labels.push(label);
-   paths.push({curve,start,end,endNormal,beads,halo:haloGroup,innerRing,outerRing,label,index:i});
+   paths.push({curve,start,end,endNormal,beads,halo:haloGroup,area,label,index:i});
   });
   group.visible=enabled;
  }
@@ -1470,7 +1482,11 @@ export function createEffects(scene,container,humanMesh=null){
   const items=[];
   for(const p of paths){
    const phase=(elapsed/2300+p.index*.21)%1;
-   p.beads.forEach((b,j)=>b.position.copy(p.curve.getPoint((phase-j*.028+1)%1)));
+   p.beads.forEach((b,j)=>{
+    const t=(phase-j*.028+1)%1;
+    b.position.copy(p.curve.getPoint(t));
+    b.material.opacity=Math.max(.16,.88-j*.13)*(1-T.MathUtils.smoothstep(t,.84,.97));
+   });
    toCam.copy(camera.position).sub(p.end);
    let targetVis=toCam.dot(p.endNormal)>-.06;
    if(targetVis&&humanMesh){
@@ -1481,11 +1497,9 @@ export function createEffects(scene,container,humanMesh=null){
    }
    p.halo.visible=targetVis;
    if(!targetVis){p.label.hidden=true;continue;}
-   const pulse=paused||reduced?1:1+.12*Math.sin(elapsed/320+p.index);
-   p.innerRing.scale.setScalar(pulse);
-   const wave=paused||reduced?1:1+.28*((elapsed/1400+p.index*.3)%1);
-   p.outerRing.scale.setScalar(wave);
-   p.outerRing.material.opacity=paused||reduced?.36:.48*(1-((elapsed/1400+p.index*.3)%1));
+   const breath=paused||reduced?0:Math.sin(elapsed/900+p.index);
+   p.area.scale.setScalar(1+.06*breath);
+   p.area.material.opacity=AREA_OPACITY*(1+.14*breath);
    const s=p.end.clone().project(camera),ax=(s.x*.5+.5)*w,ay=(-s.y*.5+.5)*h;
    if(s.z<-1||s.z>1||ax<10||ax>w-10||ay<60||ay>h-55){p.label.hidden=true;continue;}
    items.push({p,ax,ay});

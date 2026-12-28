@@ -1717,8 +1717,7 @@ export function mountAcupointAtlas(container, options = {}) {
               ? ef.ax + Math.min(20, Math.max(8, (ef.lx - ef.ax) * 0.35))
               : ef.ax - Math.min(20, Math.max(8, (ef.ax - ef.lx) * 0.35));
           svgParts.push(
-            `<path class="leader-path effect" d="M${ef.ax.toFixed(1)},${ef.ay.toFixed(1)} L${elbowX.toFixed(1)},${ef.ly.toFixed(1)} L${ef.lx.toFixed(1)},${ef.ly.toFixed(1)}"/>` +
-              `<circle class="leader-dot effect" cx="${ef.ax.toFixed(1)}" cy="${ef.ay.toFixed(1)}" r="1.9"/>`
+            `<path class="leader-path effect" d="M${ef.ax.toFixed(1)},${ef.ay.toFixed(1)} L${elbowX.toFixed(1)},${ef.ly.toFixed(1)} L${ef.lx.toFixed(1)},${ef.ly.toFixed(1)}"/>`
           );
         }
 
