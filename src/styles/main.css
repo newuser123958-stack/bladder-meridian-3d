@@ -1124,10 +1124,13 @@ main {
   display: none;
 }
 
+/* Docked under the watermark, clear of the body and the acupoints. */
 .pin-loc-card {
   position: absolute;
+  left: 20px;
+  top: 178px;
   z-index: 6;
-  width: 222px;
+  width: 206px;
   padding: 8px 9px;
   border-radius: 10px;
   background:
@@ -1137,11 +1140,6 @@ main {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58);
   backdrop-filter: blur(14px);
   pointer-events: auto;
-  transform: translate(0, -50%);
-}
-
-.pin-loc-card[data-align="left"] {
-  transform: translate(-100%, -50%);
 }
 
 .pin-loc-card[hidden] {
@@ -3395,6 +3393,11 @@ footer a {
   top: 15%;
 }
 
+.immersive .pin-loc-card {
+  left: 4%;
+  top: calc(15% + 80px);
+}
+
 .immersive .stage-caption {
   left: 4%;
   top: 24%;
@@ -3546,6 +3549,39 @@ footer a {
   }
 }
 
+/* Between phone and full width the corner would cover an arm, so the card sits below the body. */
+@media (min-width: 901px) and (max-width: 1250px) {
+  body:not(.wide-stage):not(.immersive) .stage:has(.pin-loc-card:not([hidden])) {
+    --card-strip: 112px;
+  }
+  body:not(.wide-stage):not(.immersive) .stage #canvas,
+  body:not(.wide-stage):not(.immersive) .stage #labels,
+  body:not(.wide-stage):not(.immersive) .stage #effectLabels,
+  body:not(.wide-stage):not(.immersive) .stage #guideLabels,
+  body:not(.wide-stage):not(.immersive) .stage::before,
+  body:not(.wide-stage):not(.immersive) .stage::after {
+    bottom: var(--card-strip, 0px);
+  }
+  body:not(.wide-stage):not(.immersive) .leader-lines {
+    height: calc(100% - var(--card-strip, 0px));
+  }
+  body:not(.wide-stage):not(.immersive) .bottom-tools {
+    bottom: calc(20px + var(--card-strip, 0px));
+  }
+  body:not(.wide-stage):not(.immersive) .zoom {
+    bottom: calc(78px + var(--card-strip, 0px));
+  }
+  body:not(.wide-stage):not(.immersive) .marker-legend {
+    bottom: calc(22px + var(--card-strip, 0px));
+  }
+  body:not(.wide-stage):not(.immersive) .pin-loc-card {
+    right: 20px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+  }
+}
+
 @media (max-width: 900px) {
   body {
     height: auto;
@@ -3658,17 +3694,46 @@ footer a {
   .stage-watermark {
     display: none;
   }
-  .pin-loc-card {
-    width: 186px;
-    padding: 6px 8px;
-    /* The card covers much of a phone screen: let taps and drags through to the body. */
-    pointer-events: none;
+  /* A phone has no free corner, so the card gets its own strip below the 3D view. */
+  .stage:has(.pin-loc-card:not([hidden])) {
+    --card-strip: 118px;
   }
-  .pin-loc-card button {
-    pointer-events: auto;
+  .stage {
+    height: calc(72dvh + var(--card-strip, 0px));
+  }
+  .stage #canvas,
+  .stage #labels,
+  .stage #effectLabels,
+  .stage #guideLabels,
+  .stage::before,
+  .stage::after {
+    bottom: var(--card-strip, 0px);
+  }
+  .stage .leader-lines {
+    height: calc(100% - var(--card-strip, 0px));
+  }
+  .pin-loc-card,
+  .immersive .pin-loc-card {
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: 6px;
+    width: auto;
+    padding: 8px 10px;
+  }
+  .pin-therapy-btn {
+    min-height: 30px;
+  }
+  .stage-therapy-hud {
+    left: 10px;
+    transform: none;
+    bottom: calc(96px + var(--card-strip, 0px));
+  }
+  .stage-th-slider {
+    width: 64px;
   }
   .bottom-tools {
-    bottom: 12px;
+    bottom: calc(12px + var(--card-strip, 0px));
     width: calc(100% - 20px);
     max-width: 460px;
     flex-wrap: wrap;
@@ -3681,7 +3746,7 @@ footer a {
   }
   .zoom {
     right: 12px;
-    bottom: 84px;
+    bottom: calc(84px + var(--card-strip, 0px));
   }
   .immersive-dock {
     left: 10px;

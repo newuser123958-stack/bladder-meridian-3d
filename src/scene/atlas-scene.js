@@ -301,6 +301,7 @@ export function mountAcupointAtlas(container, options = {}) {
   let rafId = 0;
   let flyAnim = null;
   let hoveredId = null;
+  let dockedCardRect = null;
   let lastLabels = 0;
   let down = null;
   let activeLabelMarkers = [];
@@ -1460,11 +1461,25 @@ export function mountAcupointAtlas(container, options = {}) {
       if (overlays.leaderSvgEl) {
         const showLabels = state.showLabels && !quizHide;
         const showGuideCard = Boolean(state.showGuide && showLabels);
-        const pinCardEl = overlays.pinLocCardEl;
+        // A docked card stays where the stylesheet puts it instead of following the acupoint.
+        const cardDocked = Boolean(overlays.pinLocCardDocked && overlays.pinLocCardEl);
+        const pinCardEl = cardDocked ? null : overlays.pinLocCardEl;
 
         // Stage A: Hysteresis-stabilized candidate election & occlusion check (~85ms or immediate on state change)
         if (lastLabels === 0 || time - lastLabels > 85) {
           lastLabels = time || 1;
+          if (cardDocked) {
+            const card = overlays.pinLocCardEl;
+            card.hidden = !(showGuideCard && selectedPoint?.modeled);
+            dockedCardRect = card.hidden
+              ? null
+              : {
+                  left: card.offsetLeft,
+                  right: card.offsetLeft + card.offsetWidth,
+                  top: card.offsetTop,
+                  bottom: card.offsetTop + card.offsetHeight,
+                };
+          }
           for (const m of markers) {
             if (m.label && !m.label.hidden) m.label.hidden = true;
           }
@@ -1570,6 +1585,9 @@ export function mountAcupointAtlas(container, options = {}) {
             if (!effectOnLeft && Math.abs(c.ax - layout.centerX) < 30) sideDir = 'left';
           }
           if (avoidLegendBottomLeft && c.isCard && sideDir === 'left' && c.ay > h - 140) sideDir = 'right';
+          if (dockedCardRect && c.isSel && c.ax < dockedCardRect.right + 130 && c.ay > dockedCardRect.top - 20 && c.ay < dockedCardRect.bottom + 20) {
+            sideDir = 'right';
+          }
           if (sideDir === 'left') leftItems.push(c);
           else rightItems.push(c);
         });
@@ -1578,7 +1596,7 @@ export function mountAcupointAtlas(container, options = {}) {
         resolveVerticalStack(rightItems, 76, h - 78);
 
         const svgParts = [];
-        let activeCardRect = null;
+        let activeCardRect = dockedCardRect;
         const placedLabelRects = [];
         for (const item of [...leftItems, ...rightItems]) {
           const align = leftItems.includes(item) ? 'left' : 'right';
@@ -1606,6 +1624,12 @@ export function mountAcupointAtlas(container, options = {}) {
                 ? { left: lx, right: lx + 224, top: item.ly - 54, bottom: item.ly + 54 }
                 : { left: lx - 224, right: lx, top: item.ly - 54, bottom: item.ly + 54 };
           } else if (item.m.label) {
+            const coveredByCard =
+              dockedCardRect &&
+              item.ly + 13 > dockedCardRect.top &&
+              item.ly - 13 < dockedCardRect.bottom &&
+              (align === 'left' ? lx - 88 < dockedCardRect.right : lx < dockedCardRect.right);
+            if (coveredByCard) continue;
             item.m.label.hidden = false;
             item.m.label.dataset.align = align;
             item.m.label.classList.toggle('selected', item.isSel);

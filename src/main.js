@@ -563,6 +563,7 @@ const atlas = mountAcupointAtlas($('#canvas'), {
     effectLabelsEl: $('#effectLabels'),
     guideLabelsEl: $('#guideLabels'),
     pinLocCardEl: $('#pinLocCard'),
+    pinLocCardDocked: true,
     pinLocPointEl: $('#pinLocPoint'),
     pinLocPostureEl: $('#pinLocPosture'),
     pinLocFormulaEl: $('#pinLocFormula'),
