@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import { nearestSurface } from './human-model.js';
+import { buildMeridianCurve } from './meridian-path.js';
 import { locatingMethods } from '../data/locating.js';
 
 /**
@@ -848,21 +849,8 @@ export function createLocatingGuide(scene, humanMesh, dotTex, getMarkerPos, poin
   }
 
   function buildSurfaceSegment(aPos, bPos) {
-    const pts = [];
-    const segs = 24;
-    const directDist = aPos.distanceTo(bPos);
-    for (let i = 0; i <= segs; i++) {
-      const p = new T.Vector3().lerpVectors(aPos, bPos, i / segs);
-      if (directDist > 0.1) {
-        const hit = nearestSurface(humanMesh, p);
-        if (hit.point.distanceTo(p) < 0.35) {
-          pts.push(hit.point.clone().addScaledVector(hit.normal, 0.017));
-          continue;
-        }
-      }
-      pts.push(p);
-    }
-    return new T.CatmullRomCurve3(pts);
+    const end = (position) => ({ position, normal: nearestSurface(humanMesh, position).normal });
+    return buildMeridianCurve(humanMesh, end(aPos), end(bPos));
   }
 
   function addSkeletalReferenceAxis(point) {

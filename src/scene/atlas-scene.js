@@ -4,10 +4,11 @@
  */
 import * as T from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
-import { createHuman, nearestSurface } from './human-model.js';
+import { createHuman } from './human-model.js';
 import { buildMeridianCurve } from './meridian-path.js';
 import { associations, createEffects } from './effects.js';
 import { createLocatingGuide } from './locating-guide.js';
+import { projectMarker } from './marker-projection.js';
 import { createTactileTherapy, THERAPY_MODES } from './tactile-therapy.js';
 import { createSoundEffects } from './sound-fx.js';
 import {
@@ -392,6 +393,8 @@ export function mountAcupointAtlas(container, options = {}) {
     state.autoRotate = false;
     options.onAutoRotateChange?.(false);
     const dir = mark.normal.clone();
+    // Facing an inner-side point head-on puts the other leg or the trunk in the way: look in at an angle.
+    if (dir.x * mark.side < -0.5) dir.set(-0.55 * mark.side, 0.1, dir.z < -0.2 ? -0.83 : 0.83).normalize();
     const dist = pt.view === 'sole' ? 2.5 : 2.95;
     const camPos = mark.mesh.position.clone().add(dir.multiplyScalar(dist));
     camPos.y += 0.12;
@@ -1090,37 +1093,12 @@ export function mountAcupointAtlas(container, options = {}) {
     scene.add(comboGroup);
 
     scene.updateMatrixWorld(true);
-    const surfaceRay = new T.Raycaster();
     const markerHitGeo = new T.SphereGeometry(0.032, 8, 6);
     const markerHitMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
 
     for (const p of modeledAcupoints) {
       for (const side of p.bilateral ? [-1, 1] : [1]) {
-        const pos = new T.Vector3(p.pos[0] * side, p.pos[1], p.pos[2]);
-        const normal = new T.Vector3(0, 0, pos.z < 0 ? -1 : 1);
-        const origin = pos.clone();
-        if (p.view === 'sole') {
-          origin.y = -2;
-          normal.set(0, -1, 0);
-        } else if (Math.abs(pos.z) < 0.08 && p.pos[0] > 0.2 && p.region !== '手部') {
-          origin.x = side * 3;
-          normal.set(side, 0, 0);
-        } else {
-          origin.z = normal.z * 3;
-        }
-        surfaceRay.set(origin, normal.clone().negate());
-        const hit = surfaceRay
-          .intersectObjects(body)
-          .sort((a, b) => a.point.distanceToSquared(pos) - b.point.distanceToSquared(pos))[0];
-
-        if (hit) {
-          normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
-          pos.copy(hit.point).addScaledVector(normal, 0.011);
-        } else {
-          const closest = nearestSurface(humanMesh, pos);
-          normal.copy(closest.normal);
-          pos.copy(closest.point).addScaledVector(normal, 0.011);
-        }
+        const { position: pos, normal } = projectMarker(humanMesh, p, side);
 
         const baseColor = p.important ? '#d9b975' : channelColors[p.meridian];
         const radius = p.important ? 0.0135 : 0.009;

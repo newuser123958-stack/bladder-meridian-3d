@@ -41,6 +41,8 @@ import { associations } from '../src/scene/effects.js';
 import { createHuman, nearestSurface } from '../src/scene/human-model.js';
 import { buildFlowCurve, countInside, createInsideTest } from '../src/scene/flow-curve.js';
 import { buildMeridianCurve } from '../src/scene/meridian-path.js';
+import { createLocatingGuide } from '../src/scene/locating-guide.js';
+import { DORSAL_FOOT_POINTS, INNER_POINTS, projectMarker } from '../src/scene/marker-projection.js';
 import * as THREE from '../src/vendor/three.module.js';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,21 +64,6 @@ function normalizePoints() {
       location,
     })),
   ];
-}
-
-/** Same projection as the marker loop in src/scene/atlas-scene.js (Bladder meridian cases). */
-function renderedMarker(human, pt, side) {
-  const pos = new THREE.Vector3(pt.pos[0] * side, pt.pos[1], pt.pos[2]);
-  const lateral = Math.abs(pos.z) < 0.08 && pt.pos[0] > 0.2;
-  const normal = lateral ? new THREE.Vector3(side, 0, 0) : new THREE.Vector3(0, 0, pos.z < 0 ? -1 : 1);
-  const origin = pos.clone();
-  if (lateral) origin.x = side * 3;
-  else origin.z = normal.z * 3;
-  const hit = new THREE.Raycaster(origin, normal.clone().negate())
-    .intersectObject(human)
-    .sort((a, b) => a.point.distanceToSquared(pos) - b.point.distanceToSquared(pos))[0];
-  assert.ok(hit, `${pt.code} must project onto the skin`);
-  return { position: hit.point.clone().addScaledVector(hit.face.normal, 0.011), normal: hit.face.normal.clone() };
 }
 
 test('repository layout contains standard project files at root', () => {
@@ -244,7 +231,7 @@ test('Bladder flow arcs stay outside the body from the rendered marker positions
   const clipped = [];
   for (const pt of modeledAcupoints.filter((p) => p.channel === 'BL')) {
     for (const side of [1, -1]) {
-      const { position: start, normal: startNormal } = renderedMarker(human, pt, side);
+      const { position: start, normal: startNormal } = projectMarker(human, pt, side);
       pt.association.targets.forEach(([label, raw], index) => {
         const to = nearestSurface(human, new THREE.Vector3(raw[0] * side, raw[1], raw[2]));
         const end = to.point.clone().addScaledVector(to.normal, 0.014);
@@ -257,6 +244,37 @@ test('Bladder flow arcs stay outside the body from the rendered marker positions
   assert.deepEqual(clipped, []);
 });
 
+test('inner-side points sit on the inner face of the limb', () => {
+  const human = createHuman();
+  human.updateMatrixWorld(true);
+  const inner = modeledAcupoints.filter((p) => INNER_POINTS.has(p.code));
+  assert.equal(inner.length, INNER_POINTS.size);
+  for (const p of inner) {
+    for (const side of [1, -1]) {
+      const { position, normal } = projectMarker(human, p, side);
+      const target = new THREE.Vector3(p.pos[0] * side, p.pos[1], p.pos[2]);
+      assert.ok(position.distanceTo(target) < 0.1, `${p.code}/${side} drifted from its coordinates`);
+      if (p.code === 'HT1') assert.ok(normal.y < -0.5, 'HT1 must face down into the armpit');
+      else assert.ok(normal.x * side < -0.5, `${p.code}/${side} must face the midline`);
+    }
+  }
+});
+
+test('points on top of the foot do not slide towards the toes', () => {
+  const human = createHuman();
+  human.updateMatrixWorld(true);
+  const byCode = Object.fromEntries(modeledAcupoints.map((p) => [p.code, p]));
+  for (const side of [1, -1]) {
+    for (const code of DORSAL_FOOT_POINTS) {
+      const { position, normal } = projectMarker(human, byCode[code], side);
+      assert.ok(Math.abs(position.z - byCode[code].pos[2]) < 0.03, `${code}/${side} slid along the foot`);
+      assert.ok(position.y < 0.7 && normal.y > 0.5, `${code}/${side} must lie on top of the foot`);
+    }
+    const gap = projectMarker(human, byCode.LR2, side).position.z - projectMarker(human, byCode.LR3, side).position.z;
+    assert.ok(gap > 0.1, 'LR3 must sit clearly behind LR2');
+  }
+});
+
 test('Bladder meridian lines run smoothly between neighbouring points', () => {
   const human = createHuman();
   human.updateMatrixWorld(true);
@@ -267,13 +285,44 @@ test('Bladder meridian lines run smoothly between neighbouring points', () => {
   for (const side of [1, -1]) {
     for (let i = 1; i < codes.length; i++) {
       const name = `${codes[i - 1].code}-${codes[i].code}/${side}`;
-      const a = renderedMarker(human, codes[i - 1], side);
-      const b = renderedMarker(human, codes[i], side);
+      const a = projectMarker(human, codes[i - 1], side);
+      const b = projectMarker(human, codes[i], side);
       const points = buildMeridianCurve(human, a, b).getPoints(60);
       const direction = b.position.clone().sub(a.position).normalize();
       for (let j = 1; j < points.length; j++) {
         assert.ok(points[j].clone().sub(points[j - 1]).dot(direction) > 0, `${name} doubles back`);
         assert.equal(isInside(points[j]), false, `${name} enters the body`);
+      }
+    }
+  }
+});
+
+test('Bladder meridian locating rulers run smoothly to their acupoint', () => {
+  const human = createHuman();
+  human.updateMatrixWorld(true);
+  const codes = modeledAcupoints.filter((p) => p.channel === 'BL' && p.order >= 10 && p.order <= 60);
+  const pointsByCode = Object.fromEntries(modeledAcupoints.map((p) => [p.code, p]));
+  const markers = new Map();
+  for (const p of codes) {
+    for (const side of [1, -1]) markers.set(p.code + side, projectMarker(human, p, side).position);
+  }
+  const scene = new THREE.Scene();
+  const guide = createLocatingGuide(scene, human, null, (code, side) => markers.get(code + side), pointsByCode);
+  for (const p of codes) {
+    for (const side of [1, -1]) {
+      const target = markers.get(p.code + side);
+      guide.show(p, target, side);
+      const rulers = scene.children[0].children
+        .map((child) => child.geometry?.parameters?.path)
+        .filter((curve) => curve && curve.getPoint(1).distanceTo(target) < 1e-6);
+      assert.ok(rulers.length > 0, `${p.code} must draw a ruler`);
+      for (const curve of rulers) {
+        const points = curve.getPoints(60);
+        const direction = points[60].clone().sub(points[0]).normalize();
+        for (let i = 1; i < points.length; i++) {
+          const step = points[i].clone().sub(points[i - 1]);
+          assert.ok(step.dot(direction) > 0, `${p.code}/${side} ruler doubles back`);
+        }
       }
     }
   }
