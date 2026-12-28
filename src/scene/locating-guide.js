@@ -819,8 +819,8 @@ export function createLocatingGuide(scene, humanMesh, dotTex, getMarkerPos, poin
   let rulerBadge = null;
   let sweepStart = 0;
 
-  const goldColor = 0xf5cc7e;
-  const cyanColor = 0x6ef2de;
+  const goldColor = 0xd9b975;
+  const cyanColor = 0x91c4ac;
 
   function extractRulerTag(formula) {
     const m = String(formula || '').match(/\[([^\]]+)\]/);
@@ -898,7 +898,7 @@ export function createLocatingGuide(scene, humanMesh, dotTex, getMarkerPos, poin
     const axisTube = new T.Mesh(
       new T.TubeGeometry(axisCurve, 40, 0.0035, 6, false),
       new T.MeshBasicMaterial({
-        color: 0x8ae8ff,
+        color: 0xa7d6c0,
         transparent: true,
         opacity: 0.32,
         depthWrite: false,
@@ -911,7 +911,7 @@ export function createLocatingGuide(scene, humanMesh, dotTex, getMarkerPos, poin
       const bead = new T.Mesh(
         new T.SphereGeometry(0.0085, 8, 6),
         new T.MeshBasicMaterial({
-          color: 0xaef2ff,
+          color: 0xbfe1d1,
           transparent: true,
           opacity: 0.48,
           depthWrite: false,
@@ -987,7 +987,7 @@ export function createLocatingGuide(scene, humanMesh, dotTex, getMarkerPos, poin
     const innerTube = new T.Mesh(
       new T.TubeGeometry(curve, 44, 0.0042, 8, false),
       new T.MeshBasicMaterial({
-        color: 0xffe49c,
+        color: 0xe7ca8b,
         transparent: true,
         opacity: 0.94,
         depthWrite: false,
@@ -1081,7 +1081,7 @@ export function createLocatingGuide(scene, humanMesh, dotTex, getMarkerPos, poin
     const clickRing = new T.Mesh(
       new T.RingGeometry(0.022, 0.026, 36),
       new T.MeshBasicMaterial({
-        color: isHit ? 0x6ef2de : 0xff7b72,
+        color: isHit ? 0x91c4ac : 0xff7b72,
         side: T.DoubleSide,
         transparent: true,
         opacity: 0.95,
@@ -1099,7 +1099,7 @@ export function createLocatingGuide(scene, humanMesh, dotTex, getMarkerPos, poin
       const errTube = new T.Mesh(
         new T.TubeGeometry(errCurve, 32, 0.0045, 6, false),
         new T.MeshBasicMaterial({
-          color: isHit ? 0x6ef2de : 0xff8f70,
+          color: isHit ? 0x91c4ac : 0xff8f70,
           transparent: true,
           opacity: 0.88,
           depthWrite: false,

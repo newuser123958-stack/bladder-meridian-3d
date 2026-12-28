@@ -1388,10 +1388,10 @@ export function createEffects(scene,container,humanMesh=null){
  const gctx=glowCanvas.getContext('2d');
  if(gctx){
   const g=gctx.createRadialGradient(32,32,0,32,32,32);
-  g.addColorStop(0,'rgba(255,255,255,1)');
-  g.addColorStop(.28,'rgba(110,242,222,0.88)');
-  g.addColorStop(.65,'rgba(110,242,222,0.22)');
-  g.addColorStop(1,'rgba(110,242,222,0)');
+  g.addColorStop(0,'rgba(255, 255, 255,1)');
+  g.addColorStop(.28,'rgba(145, 196, 172,0.88)');
+  g.addColorStop(.65,'rgba(145, 196, 172,0.22)');
+  g.addColorStop(1,'rgba(145, 196, 172,0)');
   gctx.fillStyle=g;gctx.fillRect(0,0,64,64);
  }
  const glowTex=new T.CanvasTexture(glowCanvas);
@@ -1434,13 +1434,13 @@ export function createEffects(scene,container,humanMesh=null){
    const innerTube=new T.Mesh(new T.TubeGeometry(curve,64,.006,8,false),flowMat);
    const outerTube=new T.Mesh(
     new T.TubeGeometry(curve,48,.013,8,false),
-    new T.MeshBasicMaterial({color:0x52ebd6,transparent:true,opacity:.13,depthTest:true,depthWrite:false,blending:T.AdditiveBlending})
+    new T.MeshBasicMaterial({color:0x7db79c,transparent:true,opacity:.13,depthTest:true,depthWrite:false,blending:T.AdditiveBlending})
    );
    innerTube.renderOrder=9;outerTube.renderOrder=8;
    group.add(innerTube,outerTube);
    const beads=[];
    for(let j=0;j<6;j++){
-    const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:j===0?0xfff6d6:j<3?0x88ffea:0x4cdbc4,transparent:true,opacity:Math.max(.16,.88-j*.13),depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
+    const sp=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:j===0?0xfff6d6:j<3?0xa6d5bf:0x74aa91,transparent:true,opacity:Math.max(.16,.88-j*.13),depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
     const s=(j===0?.068:.048)*(1-j*.09);
     sp.scale.set(s,s,1);sp.renderOrder=11;group.add(sp);beads.push(sp);
    }
@@ -1448,9 +1448,9 @@ export function createEffects(scene,container,humanMesh=null){
    haloGroup.position.copy(end);
    haloGroup.quaternion.setFromUnitVectors(zAxis,endNormal);
    haloGroup.renderOrder=10;
-   const innerRing=new T.Mesh(new T.RingGeometry(.030,.034,48),new T.MeshBasicMaterial({color:0x6ef2de,side:T.DoubleSide,transparent:true,opacity:.72,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
-   const outerRing=new T.Mesh(new T.RingGeometry(.048,.051,48),new T.MeshBasicMaterial({color:0xf5cc7e,side:T.DoubleSide,transparent:true,opacity:.38,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
-   const coreGlow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x6ef2de,transparent:true,opacity:.24,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
+   const innerRing=new T.Mesh(new T.RingGeometry(.030,.034,48),new T.MeshBasicMaterial({color:0x91c4ac,side:T.DoubleSide,transparent:true,opacity:.72,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
+   const outerRing=new T.Mesh(new T.RingGeometry(.048,.051,48),new T.MeshBasicMaterial({color:0xd9b975,side:T.DoubleSide,transparent:true,opacity:.38,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
+   const coreGlow=new T.Sprite(new T.SpriteMaterial({map:glowTex,color:0x91c4ac,transparent:true,opacity:.24,depthTest:true,depthWrite:false,blending:T.AdditiveBlending}));
    coreGlow.scale.set(.09,.09,1);
    haloGroup.add(innerRing,outerRing,coreGlow);group.add(haloGroup);
    const label=document.createElement('span');label.className='effect-label';

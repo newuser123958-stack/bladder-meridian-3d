@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#050a0f">
+  <meta name="theme-color" content="#101412">
   <meta name="robots" content="noindex, nofollow">
   <title>觀穴 · 3D 東方人體經絡穴位圖譜 | GuanXue 3D Oriental Acupoint Atlas</title>
   <meta name="description" content="融合傳統中醫《內景圖》《天聖針灸銅人》美學與現代 WebGL 三維數字解剖的視覺化開源圖譜與 &lt;acupoint-3d-atlas&gt; Web Component 元件庫。">
@@ -13,7 +13,7 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="GuanXue (觀穴) — Interactive 3D Oriental Acupoint &amp; Meridian Atlas">
   <meta name="twitter:description" content="Zero-dependency Three.js &lt;acupoint-3d-atlas&gt; Web Component, tactile 3D needling/moxa/acupressure, 24h Shichen dial &amp; 361-point dataset.">
-  <link rel="stylesheet" href="./src/styles/main.css?v=20261228a">
+  <link rel="stylesheet" href="./src/styles/main.css?v=20261228b">
   <script type="importmap">{"imports":{"three":"./src/vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -39,7 +39,9 @@
       </div>
     </div>
 
-    <div class="edition">
+    <button id="headerMenuBtn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="headerMenu" aria-label="更多功能">選單</button>
+
+    <div id="headerMenu" class="edition">
       <div id="materialSwitch" class="mat-switch" role="group" aria-label="人體材質風格">
         <button data-mat="jade" class="active" title="半透明東方青玉琉璃質感">青玉</button>
         <button data-mat="bronze" title="致敬北宋天聖針灸銅人">銅人</button>

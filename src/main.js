@@ -238,7 +238,7 @@ function renderDossier(p, guideSpec = null) {
   for (const key of ['code', 'name', 'pinyin', 'meridian', 'location']) {
     if ($('#' + key)) $('#' + key).textContent = p[key];
   }
-  const mColor = channelColors[p.meridian] || '#6ef2de';
+  const mColor = channelColors[p.meridian] || '#91c4ac';
   if ($('#meridian')) {
     $('#meridian').style.borderColor = mColor + '66';
     $('#meridian').style.color = mColor;
@@ -385,7 +385,14 @@ function renderDossier(p, guideSpec = null) {
   syncFavUI();
   renderPointList();
   const activeRow = $('#list .point-row.active');
-  if (activeRow) activeRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (activeRow) {
+    // Scroll the list only; scrollIntoView would also drag the whole page down on phones.
+    const list = $('#list');
+    const row = activeRow.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    const delta = row.top < box.top ? row.top - box.top : Math.max(0, row.bottom - box.bottom);
+    if (delta) list.scrollBy({ top: delta, behavior: 'smooth' });
+  }
   syncUrlParams();
 }
 
@@ -1173,3 +1180,21 @@ document.addEventListener('keydown', (e) => {
     $('#next')?.click();
   }
 });
+
+// Small screens collapse the header actions into one menu.
+const headerEl = document.querySelector('header');
+const headerMenuBtn = $('#headerMenuBtn');
+if (headerEl && headerMenuBtn) {
+  const setHeaderMenu = (open) => {
+    headerEl.classList.toggle('menu-open', open);
+    headerMenuBtn.setAttribute('aria-expanded', String(open));
+  };
+  headerMenuBtn.addEventListener('click', () => setHeaderMenu(!headerEl.classList.contains('menu-open')));
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#headerMenuBtn') || e.target.closest('#materialSwitch')) return;
+    setHeaderMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setHeaderMenu(false);
+  });
+}

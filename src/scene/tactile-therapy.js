@@ -31,7 +31,7 @@ export function createTactileTherapy(scene, dotTex) {
   const entryGuideRing = new T.Mesh(
     new T.RingGeometry(0.022, 0.0255, 44),
     new T.MeshBasicMaterial({
-      color: 0xf5cc7e,
+      color: 0xd9b975,
       side: T.DoubleSide,
       transparent: true,
       opacity: 0.85,
@@ -72,7 +72,7 @@ export function createTactileTherapy(scene, dotTex) {
   for (let i = 0; i < 5; i++) {
     const rib = new T.Mesh(
       new T.TorusGeometry(0.017, 0.0026, 8, 20),
-      new T.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfff6d6 : 0x6ef2de })
+      new T.MeshBasicMaterial({ color: i % 2 === 0 ? 0xfff6d6 : 0x91c4ac })
     );
     rib.position.z = 0.44 + i * 0.033;
     rib.rotation.y = (i * 0.28);
@@ -81,7 +81,7 @@ export function createTactileTherapy(scene, dotTex) {
 
   const handleCrown = new T.Mesh(
     new T.TorusGeometry(0.02, 0.0035, 8, 20),
-    new T.MeshBasicMaterial({ color: 0xffe8a3 })
+    new T.MeshBasicMaterial({ color: 0xe8cc90 })
   );
   handleCrown.rotation.x = Math.PI / 2;
   handleCrown.position.z = 0.615;
@@ -89,7 +89,7 @@ export function createTactileTherapy(scene, dotTex) {
   const deqiCoreGlow = new T.Sprite(
     new T.SpriteMaterial({
       map: dotTex,
-      color: 0xffdf85,
+      color: 0xe4c27a,
       transparent: true,
       opacity: 0.0,
       depthWrite: false,
@@ -104,7 +104,7 @@ export function createTactileTherapy(scene, dotTex) {
     const r = new T.Mesh(
       new T.RingGeometry(0.034, 0.0385, 48),
       new T.MeshBasicMaterial({
-        color: 0xf5cc7e,
+        color: 0xd9b975,
         side: T.DoubleSide,
         transparent: true,
         opacity: 0,
@@ -225,7 +225,7 @@ export function createTactileTherapy(scene, dotTex) {
     const sp = new T.Sprite(
       new T.SpriteMaterial({
         map: dotTex,
-        color: isEmber ? 0xff9a3c : 0xd8efe9,
+        color: isEmber ? 0xff9a3c : 0xd8e2dd,
         transparent: true,
         opacity: 0,
         depthWrite: false,
@@ -250,7 +250,7 @@ export function createTactileTherapy(scene, dotTex) {
   const breathOuterRing = new T.Mesh(
     new T.RingGeometry(0.086, 0.0915, 64),
     new T.MeshBasicMaterial({
-      color: 0x6ef2de,
+      color: 0x91c4ac,
       side: T.DoubleSide,
       transparent: true,
       opacity: 0.85,
@@ -264,7 +264,7 @@ export function createTactileTherapy(scene, dotTex) {
   const breathInnerRing = new T.Mesh(
     new T.RingGeometry(0.034, 0.0385, 56),
     new T.MeshBasicMaterial({
-      color: 0xf5cc7e,
+      color: 0xd9b975,
       side: T.DoubleSide,
       transparent: true,
       opacity: 0.9,
@@ -281,7 +281,7 @@ export function createTactileTherapy(scene, dotTex) {
     const arc = new T.Mesh(
       new T.RingGeometry(0.058, 0.0625, 16, 1, (k * Math.PI) / 2 + 0.15, Math.PI / 3),
       new T.MeshBasicMaterial({
-        color: 0xffe6a3,
+        color: 0xe8cc90,
         side: T.DoubleSide,
         transparent: true,
         opacity: 0.78,
@@ -297,7 +297,7 @@ export function createTactileTherapy(scene, dotTex) {
   const pressGlow = new T.Sprite(
     new T.SpriteMaterial({
       map: dotTex,
-      color: 0x6ef2de,
+      color: 0x91c4ac,
       transparent: true,
       opacity: 0.5,
       depthTest: true,
@@ -315,7 +315,7 @@ export function createTactileTherapy(scene, dotTex) {
     const sp = new T.Sprite(
       new T.SpriteMaterial({
         map: dotTex,
-        color: 0xffe89e,
+        color: 0xe7cb8c,
         transparent: true,
         opacity: 0,
         depthTest: false,
@@ -475,7 +475,7 @@ export function createTactileTherapy(scene, dotTex) {
         const wave = ((tSec * 0.85 + idx * 0.33) % 1);
         ring.scale.setScalar(0.8 + wave * (2.2 + deqiPower * 1.1));
         ring.material.opacity = (1 - wave) * 0.78 * Math.min(1, deqiPower);
-        ring.material.color.setHex(idx % 2 === 0 ? 0xf5cc7e : 0x6ef2de);
+        ring.material.color.setHex(idx % 2 === 0 ? 0xd9b975 : 0x91c4ac);
       });
 
       // Propagate glowing Deqi energy wave outward along active meridian segments
@@ -564,37 +564,37 @@ export function createTactileTherapy(scene, dotTex) {
       if (breath.phase === 'inhale') {
         const s = 0.75 + breath.phaseProgress * 0.95;
         breathOuterRing.scale.setScalar(s);
-        breathOuterRing.material.color.setHex(0x6ef2de);
+        breathOuterRing.material.color.setHex(0x91c4ac);
         breathOuterRing.material.opacity = 0.5 + breath.phaseProgress * 0.4;
         breathInnerRing.scale.setScalar(0.85 + breath.phaseProgress * 0.35);
         kneadGroup.rotation.z = tSec * 0.8;
         kneadGroup.position.z = 0.025;
         pressGlow.scale.setScalar(0.28 + breath.phaseProgress * 0.22);
-        pressGlow.material.color.setHex(0x6ef2de);
+        pressGlow.material.color.setHex(0x91c4ac);
       } else if (breath.phase === 'press') {
         // Rhythmic circular thumb kneading inward
         const kneadPulse = 0.5 + 0.5 * Math.sin(breath.phaseProgress * Math.PI * 4);
         breathOuterRing.scale.setScalar(1.7 - breath.phaseProgress * 0.55);
-        breathOuterRing.material.color.setHex(0xf5cc7e);
+        breathOuterRing.material.color.setHex(0xd9b975);
         breathOuterRing.material.opacity = 0.92;
         breathInnerRing.scale.setScalar(0.95 + 0.22 * kneadPulse);
         kneadGroup.rotation.z = tSec * 3.4;
         kneadGroup.position.z = 0.006;
         pressGlow.scale.setScalar(0.42 + 0.14 * kneadPulse);
-        pressGlow.material.color.setHex(0xf5cc7e);
+        pressGlow.material.color.setHex(0xd9b975);
       } else if (breath.phase === 'exhale') {
         const s = 1.15 - breath.phaseProgress * 0.4;
         breathOuterRing.scale.setScalar(s);
-        breathOuterRing.material.color.setHex(0x88e8dc);
+        breathOuterRing.material.color.setHex(0xa0c5b4);
         breathOuterRing.material.opacity = 0.85 - breath.phaseProgress * 0.35;
         breathInnerRing.scale.setScalar(1.1 - breath.phaseProgress * 0.25);
         kneadGroup.rotation.z = tSec * 1.1;
         kneadGroup.position.z = 0.018;
         pressGlow.scale.setScalar(0.45 - breath.phaseProgress * 0.18);
-        pressGlow.material.color.setHex(0x9beee0);
+        pressGlow.material.color.setHex(0xaecfc0);
       } else {
         breathOuterRing.scale.setScalar(1.25 + 0.08 * Math.sin(tSec * 2.5));
-        breathOuterRing.material.color.setHex(0xf5cc7e);
+        breathOuterRing.material.color.setHex(0xd9b975);
         kneadGroup.rotation.z = tSec * 0.6;
       }
     }

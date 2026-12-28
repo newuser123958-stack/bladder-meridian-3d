@@ -35,23 +35,23 @@ function createStudioEnvironment(renderer) {
   const ctx = c.getContext('2d');
   if (ctx) {
     const bg = ctx.createLinearGradient(0, 0, 0, 256);
-    bg.addColorStop(0, '#dff7f4');
-    bg.addColorStop(0.28, '#1b4754');
-    bg.addColorStop(0.55, '#091924');
-    bg.addColorStop(1, '#04090f');
+    bg.addColorStop(0, '#deeae4');
+    bg.addColorStop(0.28, '#31433d');
+    bg.addColorStop(0.55, '#131c19');
+    bg.addColorStop(1, '#080c0b');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 512, 256);
 
     const drawSpot = (x, y, r, color) => {
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, color);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0, 0, 0,0)');
       ctx.fillStyle = g;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
     };
-    drawSpot(145, 76, 95, 'rgba(255, 224, 165, 0.65)');
-    drawSpot(380, 92, 110, 'rgba(110, 242, 222, 0.6)');
-    drawSpot(260, 120, 90, 'rgba(110, 175, 255, 0.35)');
+    drawSpot(145, 76, 95, 'rgba(233, 205, 145, 0.65)');
+    drawSpot(380, 92, 110, 'rgba(145, 196, 172, 0.6)');
+    drawSpot(260, 120, 90, 'rgba(149, 205, 179, 0.35)');
   }
   const equirect = new T.CanvasTexture(c);
   equirect.mapping = T.EquirectangularReflectionMapping;
@@ -70,10 +70,10 @@ function createCompassPedestalTexture(activeBranchIdx, localizeText = (s) => s) 
   const cx = 512, cy = 512;
 
   const bg = ctx.createRadialGradient(cx, cy, 12, cx, cy, 504);
-  bg.addColorStop(0, 'rgba(110, 242, 222, 0.22)');
-  bg.addColorStop(0.38, 'rgba(28, 78, 88, 0.14)');
-  bg.addColorStop(0.84, 'rgba(10, 26, 36, 0.04)');
-  bg.addColorStop(1, 'rgba(4, 10, 16, 0)');
+  bg.addColorStop(0, 'rgba(145, 196, 172, 0.22)');
+  bg.addColorStop(0.38, 'rgba(51, 70, 64, 0.14)');
+  bg.addColorStop(0.84, 'rgba(20, 28, 26, 0.04)');
+  bg.addColorStop(1, 'rgba(9, 12, 11, 0)');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1024, 1024);
 
@@ -86,21 +86,21 @@ function createCompassPedestalTexture(activeBranchIdx, localizeText = (s) => s) 
     ctx.arc(cx, cy, 466, startAng, endAng);
     ctx.closePath();
     const sg = ctx.createRadialGradient(cx, cy, 140, cx, cy, 466);
-    sg.addColorStop(0, 'rgba(245, 204, 126, 0.04)');
-    sg.addColorStop(0.65, 'rgba(245, 204, 126, 0.18)');
-    sg.addColorStop(1, 'rgba(245, 204, 126, 0.06)');
+    sg.addColorStop(0, 'rgba(217, 185, 117, 0.04)');
+    sg.addColorStop(0.65, 'rgba(217, 185, 117, 0.18)');
+    sg.addColorStop(1, 'rgba(217, 185, 117, 0.06)');
     ctx.fillStyle = sg;
     ctx.fill();
     ctx.restore();
   }
 
   const rings = [
-    [474, 'rgba(110, 242, 222, 0.36)', 2],
-    [454, 'rgba(245, 204, 126, 0.28)', 1.2],
-    [372, 'rgba(110, 242, 222, 0.26)', 1.5],
-    [296, 'rgba(110, 242, 222, 0.18)', 1],
-    [210, 'rgba(245, 204, 126, 0.26)', 1.5],
-    [136, 'rgba(110, 242, 222, 0.3)', 1.2],
+    [474, 'rgba(145, 196, 172, 0.36)', 2],
+    [454, 'rgba(217, 185, 117, 0.28)', 1.2],
+    [372, 'rgba(145, 196, 172, 0.26)', 1.5],
+    [296, 'rgba(145, 196, 172, 0.18)', 1],
+    [210, 'rgba(217, 185, 117, 0.26)', 1.5],
+    [136, 'rgba(145, 196, 172, 0.3)', 1.2],
   ];
   for (const [r, stroke, lw] of rings) {
     ctx.beginPath();
@@ -118,7 +118,7 @@ function createCompassPedestalTexture(activeBranchIdx, localizeText = (s) => s) 
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
     ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
-    ctx.strokeStyle = major ? 'rgba(245, 204, 126, 0.65)' : 'rgba(110, 242, 222, 0.22)';
+    ctx.strokeStyle = major ? 'rgba(217, 185, 117, 0.65)' : 'rgba(145, 196, 172, 0.22)';
     ctx.lineWidth = major ? 2 : 1;
     ctx.stroke();
   }
@@ -137,7 +137,7 @@ function createCompassPedestalTexture(activeBranchIdx, localizeText = (s) => s) 
     ctx.translate(cx + Math.cos(ang) * 412, cy + Math.sin(ang) * 412);
     ctx.rotate(ang + Math.PI / 2);
     ctx.font = `${isNow ? '700 24px' : '600 21px'} "Songti SC", "Noto Serif SC", serif`;
-    ctx.fillStyle = isNow ? 'rgba(255, 228, 168, 0.96)' : 'rgba(205, 240, 236, 0.56)';
+    ctx.fillStyle = isNow ? 'rgba(233, 206, 148, 0.96)' : 'rgba(208, 223, 216, 0.56)';
     ctx.fillText(localizeText(label), 0, 0);
     ctx.restore();
 
@@ -145,12 +145,12 @@ function createCompassPedestalTexture(activeBranchIdx, localizeText = (s) => s) 
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(lineAng) * 210, cy + Math.sin(lineAng) * 210);
     ctx.lineTo(cx + Math.cos(lineAng) * 454, cy + Math.sin(lineAng) * 454);
-    ctx.strokeStyle = 'rgba(110, 242, 222, 0.13)';
+    ctx.strokeStyle = 'rgba(145, 196, 172, 0.13)';
     ctx.lineWidth = 1;
     ctx.stroke();
   });
 
-  ctx.strokeStyle = 'rgba(245, 204, 126, 0.22)';
+  ctx.strokeStyle = 'rgba(217, 185, 117, 0.22)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.arc(cx, cy - 34, 34, -Math.PI / 2, Math.PI / 2);
@@ -280,10 +280,10 @@ export function mountAcupointAtlas(container, options = {}) {
 
   const skinUniforms = {
     uTime: { value: 0 },
-    uRimColor: { value: new T.Color(0x6ef2de) },
+    uRimColor: { value: new T.Color(0x91c4ac) },
     uRimPower: { value: 2.35 },
     uRimStrength: { value: 0.78 },
-    uPatinaColor: { value: new T.Color(0x45a394) },
+    uPatinaColor: { value: new T.Color(0x608172) },
     uPatinaStrength: { value: 0.0 },
     uScanStrength: { value: 0.32 },
     uContourStrength: { value: 0.08 },
@@ -431,41 +431,41 @@ export function mountAcupointAtlas(container, options = {}) {
     const eyeU = eye.userData?.eyeUniforms;
     eye.color.setHex(0xffffff);
     if (valid === 'jade') {
-      skin.color.setHex(0x143840);
-      skin.emissive.setHex(0x05181e);
+      skin.color.setHex(0x74796f);
+      skin.emissive.setHex(0x121512);
       skin.emissiveIntensity = 0.55;
-      skin.roughness = 0.42;
-      skin.metalness = 0.08;
+      skin.roughness = 0.62;
+      skin.metalness = 0.0;
       skin.clearcoat = 0.28;
       skin.clearcoatRoughness = 0.38;
-      skin.sheen = 0.78;
-      skin.sheenColor = new T.Color(0x6ef2de);
+      skin.sheen = 0.35;
+      skin.sheenColor = new T.Color(0xdfeadf);
       skin.sheenRoughness = 0.42;
-      skin.transparent = true;
-      skin.opacity = 0.95;
-      skinUniforms.uRimColor.value.setHex(0x6ef2de);
-      skinUniforms.uRimPower.value = 2.35;
-      skinUniforms.uRimStrength.value = 0.85;
+      skin.transparent = false;
+      skin.opacity = 1.0;
+      skinUniforms.uRimColor.value.setHex(0xd6ddd2);
+      skinUniforms.uRimPower.value = 3.1;
+      skinUniforms.uRimStrength.value = 0.34;
       skinUniforms.uPatinaStrength.value = 0.0;
-      skinUniforms.uScanStrength.value = 0.34;
-      skinUniforms.uContourStrength.value = 0.08;
+      skinUniforms.uScanStrength.value = 0.08;
+      skinUniforms.uContourStrength.value = 0.0;
       skinUniforms.uXrayFade.value = 0.0;
       eye.roughness = 0.12;
       eye.metalness = 0.04;
       eye.transparent = false;
       eye.opacity = 1.0;
       if (eyeU) {
-        eyeU.uScleraColor.value.setHex(0xbdece4);
-        eyeU.uIrisColor.value.setHex(0x103b3e);
-        eyeU.uIrisAccent.value.setHex(0x3fb5a8);
-        eyeU.uLimbalColor.value.setHex(0x05191c);
-        eyeU.uPupilColor.value.setHex(0x02080a);
-        eyeU.uCatchlightColor.value.setHex(0xeafffb);
+        eyeU.uScleraColor.value.setHex(0xc4d8cf);
+        eyeU.uIrisColor.value.setHex(0x22302b);
+        eyeU.uIrisAccent.value.setHex(0x628b78);
+        eyeU.uLimbalColor.value.setHex(0x0e1513);
+        eyeU.uPupilColor.value.setHex(0x050807);
+        eyeU.uCatchlightColor.value.setHex(0xe7f4ee);
         eyeU.uEyeGlow.value = 0.24;
       }
       if (wireMesh) {
-        wireMesh.material.color.setHex(0x6ef2de);
-        wireMesh.material.opacity = 0.032;
+        wireMesh.material.color.setHex(0x91c4ac);
+        wireMesh.material.opacity = 0.01;
       }
     } else if (valid === 'bronze') {
       skin.color.setHex(0x8a643b);
@@ -609,7 +609,7 @@ export function mountAcupointAtlas(container, options = {}) {
       const ring = new T.Mesh(
         new T.RingGeometry(0.028, 0.032, 44),
         new T.MeshBasicMaterial({
-          color: 0xf5cc7e,
+          color: 0xd9b975,
           side: T.DoubleSide,
           transparent: true,
           opacity: 0.88,
@@ -904,11 +904,11 @@ export function mountAcupointAtlas(container, options = {}) {
     controls.target.set(0, 3.86, 0);
     controls.update();
 
-    scene.add(new T.HemisphereLight(0xe6fbf7, 0x15202b, 1.35));
+    scene.add(new T.HemisphereLight(0xe4efea, 0x1e2523, 1.35));
     const lights = [
       [-4.5, 8.8, 5.5, 0xffeccf, 2.1],
-      [5.0, 6.2, -4.5, 0x6ef2de, 2.0],
-      [-4.2, 4.0, -5.2, 0x5ea6ff, 1.4],
+      [5.0, 6.2, -4.5, 0xf3ead8, 1.7],
+      [-4.2, 4.0, -5.2, 0xc4d3cf, 1.0],
       [0, 3.6, 6.8, 0xffffff, 0.5],
     ];
     for (const [x, y, z, c, intensity] of lights) {
@@ -925,7 +925,7 @@ export function mountAcupointAtlas(container, options = {}) {
     wireMesh = new T.Mesh(
       humanMesh.geometry,
       new T.MeshBasicMaterial({
-        color: 0x6ef2de,
+        color: 0x91c4ac,
         wireframe: true,
         transparent: true,
         opacity: 0.032,
@@ -975,7 +975,7 @@ export function mountAcupointAtlas(container, options = {}) {
 
     const ring = new T.Mesh(
       new T.TorusGeometry(1.48, 0.008, 10, 128),
-      new T.MeshBasicMaterial({ color: 0x6ef2de, transparent: true, opacity: 0.48 })
+      new T.MeshBasicMaterial({ color: 0x91c4ac, transparent: true, opacity: 0.48 })
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.13;
@@ -983,7 +983,7 @@ export function mountAcupointAtlas(container, options = {}) {
 
     haloRingMesh = new T.Mesh(
       new T.TorusGeometry(1.98, 0.005, 8, 128),
-      new T.MeshBasicMaterial({ color: 0xf5cc7e, transparent: true, opacity: 0.28 })
+      new T.MeshBasicMaterial({ color: 0xd9b975, transparent: true, opacity: 0.28 })
     );
     haloRingMesh.rotation.x = Math.PI / 2;
     haloRingMesh.position.y = 0.11;
@@ -994,10 +994,10 @@ export function mountAcupointAtlas(container, options = {}) {
     const dctx = dotCanvas.getContext('2d');
     if (dctx) {
       const g = dctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, 'rgba(255,255,255,1)');
-      g.addColorStop(0.28, 'rgba(255,255,255,0.78)');
-      g.addColorStop(0.66, 'rgba(255,255,255,0.18)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, 'rgba(255, 255, 255,1)');
+      g.addColorStop(0.28, 'rgba(255, 255, 255,0.78)');
+      g.addColorStop(0.66, 'rgba(255, 255, 255,0.18)');
+      g.addColorStop(1, 'rgba(255, 255, 255,0)');
       dctx.fillStyle = g;
       dctx.fillRect(0, 0, 64, 64);
     }
@@ -1018,7 +1018,7 @@ export function mountAcupointAtlas(container, options = {}) {
       pGeo,
       new T.PointsMaterial({
         map: dotTex,
-        color: 0x6ef2de,
+        color: 0x91c4ac,
         size: 0.075,
         transparent: true,
         opacity: 0.28,
@@ -1032,7 +1032,7 @@ export function mountAcupointAtlas(container, options = {}) {
     innerReticle = new T.Mesh(
       new T.RingGeometry(0.024, 0.0275, 48),
       new T.MeshBasicMaterial({
-        color: 0xf5cc7e,
+        color: 0xd9b975,
         side: T.DoubleSide,
         transparent: true,
         opacity: 0.92,
@@ -1044,7 +1044,7 @@ export function mountAcupointAtlas(container, options = {}) {
     outerReticle = new T.Mesh(
       new T.RingGeometry(0.040, 0.0428, 48),
       new T.MeshBasicMaterial({
-        color: 0x6ef2de,
+        color: 0x91c4ac,
         side: T.DoubleSide,
         transparent: true,
         opacity: 0.62,
@@ -1058,7 +1058,7 @@ export function mountAcupointAtlas(container, options = {}) {
     const shaft = new T.Mesh(
       new T.CylinderGeometry(0.0014, 0.0052, 0.28, 10),
       new T.MeshBasicMaterial({
-        color: 0xffe6a3,
+        color: 0xe8cc90,
         transparent: true,
         opacity: 0.88,
         blending: T.AdditiveBlending,
@@ -1071,7 +1071,7 @@ export function mountAcupointAtlas(container, options = {}) {
     const tipGlow = new T.Sprite(
       new T.SpriteMaterial({
         map: dotTex,
-        color: 0xf5cc7e,
+        color: 0xd9b975,
         transparent: true,
         opacity: 0.78,
         depthWrite: false,
@@ -1122,7 +1122,7 @@ export function mountAcupointAtlas(container, options = {}) {
           pos.copy(closest.point).addScaledVector(normal, 0.011);
         }
 
-        const baseColor = p.important ? '#f5cc7e' : channelColors[p.meridian];
+        const baseColor = p.important ? '#d9b975' : channelColors[p.meridian];
         const radius = p.important ? 0.0135 : 0.009;
         const m = new T.Mesh(
           new T.SphereGeometry(radius, 14, 10),
@@ -1195,6 +1195,7 @@ export function mountAcupointAtlas(container, options = {}) {
             mesh: tube,
             baseColor: baseMeridianCol,
             hiColor: hiMeridianCol,
+            inkColor: baseMeridianCol.clone().multiplyScalar(0.3),
             points: [a, b],
             meridian,
             side,
@@ -1300,7 +1301,7 @@ export function mountAcupointAtlas(container, options = {}) {
         m.hitMesh.visible = vis;
         if (quizHide) {
           m.mesh.scale.setScalar(m.p.important ? 0.72 : 1.0);
-          m.mesh.material.color.set('#6dd8ce');
+          m.mesh.material.color.set('#89b29f');
           m.mesh.material.opacity = 0.5;
           m.glow.visible = false;
           continue;
@@ -1321,7 +1322,7 @@ export function mountAcupointAtlas(container, options = {}) {
               : 1;
         m.mesh.scale.setScalar(pulse);
         m.mesh.material.color.set(
-          isSel || isCombo ? '#fff6d6' : isHov ? '#ffffff' : m.p.important ? '#f5cc7e' : channelColors[m.p.meridian]
+          isSel || isCombo ? '#fff6d6' : isHov ? '#ffffff' : m.p.important ? '#d9b975' : channelColors[m.p.meridian]
         );
         m.mesh.material.opacity = isSel || isCombo || isHov || isSameMeridian ? 0.98 : 0.42;
       }
@@ -1369,7 +1370,9 @@ export function mountAcupointAtlas(container, options = {}) {
             const isCurrent = seg.meridian === selectedPoint?.meridian;
             if (isCurrent && (!seg.bilateral || seg.side === state.side)) activeMeridianSegs.push(seg);
             const hasCombo = seg.points.some((m) => state.comboCodes.has(m.p.code));
-            seg.mesh.material.color.copy(isCurrent || hasCombo ? seg.hiColor : seg.baseColor);
+            // Pale lines vanish on the ivory body, so use a dark tint of the channel colour there.
+            const lineColor = state.material === 'ivory' ? seg.inkColor : seg.hiColor;
+            seg.mesh.material.color.copy(isCurrent || hasCombo ? lineColor : seg.baseColor);
             seg.mesh.material.opacity = isCurrent ? 0.96 : hasCombo ? 0.62 : 0.14;
           }
         }
