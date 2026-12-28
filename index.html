@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#050a0f">
+  <meta name="robots" content="noindex, nofollow">
+  <title>觀穴 · 3D 東方人體經絡穴位圖譜 | GuanXue 3D Oriental Acupoint Atlas</title>
+  <meta name="description" content="融合傳統中醫《內景圖》《天聖針灸銅人》美學與現代 WebGL 三維數字解剖的視覺化開源圖譜與 &lt;acupoint-3d-atlas&gt; Web Component 元件庫。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="觀穴 GuanXue · 3D 東方人體經絡穴位圖譜">
+  <meta property="og:description" content="零外部依賴 Three.js 3D 十四經脈、163 穴體表骨度標尺、三維施針懸灸指壓互動與子午流注撥盤開源圖譜。">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="GuanXue (觀穴) — Interactive 3D Oriental Acupoint &amp; Meridian Atlas">
+  <meta name="twitter:description" content="Zero-dependency Three.js &lt;acupoint-3d-atlas&gt; Web Component, tactile 3D needling/moxa/acupressure, 24h Shichen dial &amp; 361-point dataset.">
+  <link rel="stylesheet" href="./src/styles/main.css?v=20261228a">
+  <script type="importmap">{"imports":{"three":"./src/vendor/three.module.js"}}</script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="./">
+      <span class="seal" aria-hidden="true">穴</span>
+      <div class="brand-text">
+        <strong>觀穴</strong>
+        <span class="brand-sub">GUANXUE · 3D ATLAS</span>
+      </div>
+    </a>
+
+    <div class="header-center">
+      <button id="shichenBtn" class="shichen-pill" aria-expanded="false" title="打開子午流注十二時辰撥盤">
+        <span class="shichen-dot"></span>
+        <span id="shichenText">子午流注</span>
+        <span class="shichen-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="header-stats" aria-label="圖譜概覽">
+        <span><b>14</b>經</span>
+        <span><b>361</b>穴</span>
+        <span><b>163</b>3D</span>
+      </div>
+    </div>
+
+    <div class="edition">
+      <div id="materialSwitch" class="mat-switch" role="group" aria-label="人體材質風格">
+        <button data-mat="jade" class="active" title="半透明東方青玉琉璃質感">青玉</button>
+        <button data-mat="bronze" title="致敬北宋天聖針灸銅人">銅人</button>
+        <button data-mat="xray" title="暗黑玄影全像經脈透視">透影</button>
+        <button data-mat="ivory" title="現代醫學漢白玉雕質感">素雕</button>
+      </div>
+      <button id="quizToggleBtn" class="quiz-btn" aria-pressed="false" title="隱去標籤，在 3D 人體上盲測取穴準度">🎯 盲測</button>
+      <button id="wideStageBtn" class="wide-btn" aria-pressed="false" title="一鍵收起左右側欄，展開寬螢幕三維互動舞台">⇄ 寬螢幕舞台</button>
+      <button id="immersive" class="immersive-btn" aria-pressed="false">⛶ 沉浸探索</button>
+      <a class="gh-star-btn" href="https://github.com/aicuc/3d-acupoint-atlas" target="_blank" rel="noopener noreferrer" title="GitHub 開源儲存庫">★ GitHub</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- 左側：精簡經脈矩陣與穴位檢索 -->
+    <aside class="library" aria-label="穴位檢索與目錄">
+      <div class="library-top">
+        <div class="library-head-row">
+          <div class="eyebrow">尋經探穴</div>
+          <span id="count" class="count-chip"></span>
+          <button id="clear" class="reset-mini-btn" title="重置全部篩選">↺ 重置</button>
+        </div>
+
+        <div id="scope" class="scope" role="tablist" aria-label="資料範圍">
+          <button class="active" data-scope="model" role="tab">3D 穴位</button>
+          <button data-scope="catalog" role="tab">全目錄</button>
+          <button data-scope="favorites" role="tab">★ 收藏 <small id="favCount">0</small></button>
+        </div>
+
+        <label class="search">
+          <span class="search-icon">⌕</span>
+          <input id="search" placeholder="穴名 / 編碼 / 症狀 (牙痛、失眠)" aria-label="搜尋穴位或症狀">
+          <kbd class="search-kbd">/</kbd>
+        </label>
+      </div>
+
+      <div class="library-filters">
+        <div class="filter-head-row">
+          <span class="filter-label">十四經脈</span>
+          <span id="channelBadgeMini" class="filter-mini-tag">全部</span>
+        </div>
+        <div id="meridianPills" class="meridian-pills" aria-label="經脈快速切換"></div>
+        <div id="channelMeta" class="channel-meta" hidden></div>
+
+        <div id="regionSection" class="region-section">
+          <div class="filter-label">解剖部位</div>
+          <div id="regions" class="chips"></div>
+        </div>
+      </div>
+
+      <div id="list" class="point-list" role="region" aria-label="穴位列表"></div>
+    </aside>
+
+    <!-- 中央：3D 人體經絡與觸感互動舞台 -->
+    <section class="stage" aria-label="可互動三維人體">
+      <div id="immersiveDock" class="immersive-dock" hidden>
+        <div class="imm-brand">
+          <span class="imm-seal">穴</span>
+          <strong>觀穴</strong>
+        </div>
+        <label class="imm-select-wrap">
+          <span>經脈</span>
+          <select id="immMeridian" aria-label="沉浸模式經脈切換"></select>
+        </label>
+        <div class="imm-mats" role="group" aria-label="沉浸材質切換">
+          <button data-imm-mat="jade" class="active" type="button">青玉</button>
+          <button data-imm-mat="bronze" type="button">銅人</button>
+          <button data-imm-mat="xray" type="button">透影</button>
+          <button data-imm-mat="ivory" type="button">素雕</button>
+        </div>
+        <button id="immShichenBtn" class="imm-action-btn" type="button">🧭 時辰撥盤</button>
+        <button id="immTourBtn" class="imm-action-btn" type="button">▶ 循經漫遊</button>
+        <span id="immTourStatus" class="imm-tour-status" hidden></span>
+        <button id="immExitBtn" class="imm-exit-btn" type="button">↙ 退出沉浸</button>
+      </div>
+
+      <!-- 子午流注十二時辰互動撥盤 -->
+      <div id="shichenPopover" class="shichen-popover" hidden role="dialog" aria-label="子午流注十二時辰互動撥盤">
+        <div class="shichen-pop-head">
+          <div class="shichen-pop-title">
+            <span class="shichen-compass-icon">🧭</span>
+            <strong id="shichenDialTitle">子時 23:00–01:00</strong>
+            <span id="shichenDialMeridian" class="shichen-meridian-tag">足少陽膽經 · 木</span>
+          </div>
+          <div class="shichen-pop-actions">
+            <button id="shichenPlayBtn" class="shichen-act-btn" type="button" title="自動輪轉十二時辰經脈">▶ 流注示範</button>
+            <button id="shichenNowBtn" class="shichen-act-btn gold" type="button" title="回到目前真實時辰">↺ 目前時辰</button>
+            <button id="shichenCloseBtn" class="shichen-close-btn" type="button" aria-label="關閉撥盤">✕</button>
+          </div>
+        </div>
+
+        <div id="shichenBranches" class="shichen-branches" role="radiogroup" aria-label="十二時辰快速選擇"></div>
+
+        <div class="shichen-scrub-row">
+          <span class="scrub-end">子 23:00</span>
+          <input id="shichenSlider" class="shichen-slider" type="range" min="0" max="11" step="1" value="0" aria-label="拖曳切換十二時辰">
+          <span class="scrub-end">亥 21:00</span>
+        </div>
+      </div>
+
+      <!-- 3D 盲測取穴面板 -->
+      <div id="quizPanel" class="quiz-panel" hidden>
+        <div class="quiz-head">
+          <span class="quiz-tag">🎯 3D 盲測</span>
+          <span id="quizStats" class="quiz-stats">得分 0 · 連勝 0</span>
+          <div class="quiz-actions">
+            <button id="quizHintBtn" class="quiz-mini-btn" type="button">💡 線索</button>
+            <button id="quizNextBtn" class="quiz-mini-btn primary" type="button">跳過 →</button>
+            <button id="quizCloseBtn" class="quiz-mini-btn" type="button" aria-label="退出測驗">✕</button>
+          </div>
+        </div>
+        <div id="quizPrompt" class="quiz-prompt"></div>
+        <div id="quizHintText" class="quiz-hint-text" hidden></div>
+        <div id="quizResult" class="quiz-result" hidden></div>
+      </div>
+
+      <div class="stage-top">
+        <div class="stage-badge">
+          <span class="live-dot"></span>
+          <span>即時 3D</span>
+        </div>
+        <span id="activeFilterBadge" class="filter-pill" hidden></span>
+        <span id="stageCount" class="hint"></span>
+      </div>
+
+      <div class="stage-watermark" aria-hidden="true">
+        <span>NEIJING · 3D ATLAS</span>
+        <strong>觀穴</strong>
+      </div>
+      <div class="stage-axis" aria-hidden="true"></div>
+
+      <div id="canvas"></div>
+      <svg id="leaderLines" class="leader-lines" aria-hidden="true"></svg>
+      <div id="labels"></div>
+      <div id="effectLabels"></div>
+      <div id="guideLabels" class="guide-labels" aria-hidden="true"></div>
+
+      <!-- 緊湊型 3D 懸浮定位與施術卡（零長段落） -->
+      <div id="pinLocCard" class="pin-loc-card" hidden>
+        <div class="pin-loc-head">
+          <span id="pinLocPoint" class="pin-loc-point"></span>
+          <span id="pinLocPosture" class="pin-loc-posture"></span>
+          <button id="cardReplayGuide" class="pin-loc-replay" type="button" title="重演 3D 尋穴標尺">↺ 重演</button>
+        </div>
+        <div id="pinLocFormula" class="pin-loc-formula"></div>
+        <div class="pin-loc-actions" role="group" aria-label="三維觸感施術">
+          <button class="pin-therapy-btn" data-therapy="needle" type="button" title="三維毫針刺入與得氣傳導">🪡 施針</button>
+          <button class="pin-therapy-btn" data-therapy="moxa" type="button" title="三維懸灸艾火與溫感紅暈">🔥 懸灸</button>
+          <button class="pin-therapy-btn" data-therapy="press" type="button" title="60秒呼吸節拍指壓導引">👍 按揉</button>
+        </div>
+      </div>
+
+      <!-- 寬螢幕/沉浸模式懸浮施術微控條 -->
+      <div id="stageTherapyHud" class="stage-therapy-hud" hidden>
+        <span id="stageTherapyTitle" class="stage-th-title">🪡 落針</span>
+        <input id="stageTherapySlider" class="stage-th-slider" type="range" min="0" max="100" value="35" aria-label="施術強度調節">
+        <span id="stageTherapyBadge" class="stage-th-badge">35%</span>
+        <button id="stageDeqiBtn" class="stage-th-action" type="button">⚡ 得氣</button>
+        <button id="stageTherapyClose" class="stage-th-close" type="button" aria-label="結束施術">✕</button>
+      </div>
+
+      <div id="hoverTip" class="hover-tip" hidden></div>
+
+      <div class="stage-hud-top">
+        <div class="view-switch" role="group" aria-label="預設視角">
+          <button data-view="front">正面</button>
+          <button data-view="side">側面</button>
+          <button data-view="back" class="active">背面</button>
+          <button data-view="head">頭頸</button>
+          <button data-view="hand">手腕</button>
+          <button data-view="foot">足踝</button>
+        </div>
+        <div class="side-choice">
+          <label for="sideChoice">側別</label>
+          <select id="sideChoice">
+            <option value="1">左側</option>
+            <option value="-1">右側</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 可折疊精簡圖例（預設收起，釋放 3D 舞台空間） -->
+      <details class="marker-legend">
+        <summary>? 圖例</summary>
+        <div class="legend-body">
+          <span><i class="legend-key"></i>重點穴 (25)</span>
+          <span><i class="legend-normal"></i>經脈 3D 穴</span>
+          <span><i class="legend-needle"></i>選中光針</span>
+          <span><i class="legend-flow"></i>主治流光</span>
+          <span><i class="legend-guide"></i>骨度標尺</span>
+          <small>僅供三維教學示意</small>
+        </div>
+      </details>
+
+      <div class="zoom">
+        <button id="plus" aria-label="放大" title="放大視角">＋</button>
+        <button id="minus" aria-label="縮小" title="縮小視角">−</button>
+        <button id="reset" aria-label="重置視角" title="重置全身視角">⟲</button>
+      </div>
+
+      <div class="bottom-tools">
+        <label><input type="checkbox" id="showLabels" checked><span>引線</span></label>
+        <label><input type="checkbox" id="showLines" checked><span>經脈</span></label>
+        <label><input type="checkbox" id="showGuide" checked><span>標尺</span></label>
+        <label><input type="checkbox" id="showWire" checked><span>經緯</span></label>
+        <div class="tool-sep"></div>
+        <button id="stageShichenToggle" type="button" title="打開子午流注十二時辰撥盤">🧭 時辰撥盤</button>
+        <button id="tourBtn" type="button" title="沿目前經脈順序自動運鏡">▶ 循經漫遊</button>
+        <button id="rotate" type="button">⟳ 巡禮</button>
+      </div>
+
+      <div id="error" hidden>
+        目前環境未啟用 WebGL 3D 硬體加速；您仍可透過左右列表檢索穴位資料。
+      </div>
+    </section>
+
+    <!-- 右側：標籤化穴位檔案與 3D 觸感施術台 -->
+    <aside class="detail dossier" aria-label="穴位互動檔案">
+      <div class="detail-header-card">
+        <div class="detail-top">
+          <span id="code" class="code"></span>
+          <span id="meridian" class="meridian"></span>
+          <span id="elementBadge" class="element-badge"></span>
+          <span id="specialBadge" class="special-badge" hidden></span>
+          <span id="modelStatus" class="model-status"></span>
+        </div>
+
+        <div class="title-action-row">
+          <div class="title-block">
+            <h2 id="name"></h2>
+            <p id="pinyin" class="pinyin"></p>
+          </div>
+          <div class="quick-icon-actions">
+            <button id="focus" class="focus-chip-btn" title="鏡頭推近聚焦此穴位">🎯 聚焦</button>
+            <button id="favPointBtn" class="fav-btn" title="收藏此穴位" aria-label="收藏此穴位" aria-pressed="false">☆</button>
+            <button id="sharePoint" class="share-btn" title="複製直達連結" aria-label="複製直達連結">🔗</button>
+          </div>
+        </div>
+        <div id="safetyAlert" class="safety-alert" role="note" hidden></div>
+      </div>
+
+      <!-- 🖐️ 3D 互動施術體驗台 -->
+      <section class="tactile-card" aria-label="三維互動施術體驗台">
+        <div class="tactile-head">
+          <span class="tactile-title">🖐️ 3D 互動施術台</span>
+          <div class="tactile-head-btns">
+            <button id="soundToggleBtn" class="sound-btn active" type="button" aria-pressed="true" title="開關銅磬得氣與呼吸音效">🔊 音效</button>
+            <button id="therapyOffBtn" class="therapy-off-btn" type="button" hidden title="收起三維器具">✕ 收起</button>
+          </div>
+        </div>
+
+        <div class="therapy-mode-bar" role="tablist" aria-label="施術方式">
+          <button class="therapy-tab" data-therapy="needle" type="button">🪡 落針得氣</button>
+          <button class="therapy-tab" data-therapy="moxa" type="button">🔥 艾灸溫通</button>
+          <button class="therapy-tab" data-therapy="press" type="button">👍 指壓節拍</button>
+        </div>
+
+        <!-- 毫針進針與捻轉滑桿面板 -->
+        <div id="therapyNeedlePane" class="therapy-pane" hidden>
+          <div class="th-slider-head">
+            <span>進針深度與捻轉</span>
+            <strong id="needleStatusBadge" class="th-badge">35% · 入皮候氣</strong>
+          </div>
+          <input id="needleDepthSlider" class="th-slider gold" type="range" min="0" max="100" value="35" aria-label="進針深度與捻轉滑桿">
+          <div class="th-ticks">
+            <span>0% 候氣</span>
+            <span>35% 入皮</span>
+            <span>70% 行針</span>
+            <span class="hi">100% 得氣</span>
+          </div>
+          <button id="deqiPulseBtn" class="th-primary-btn" type="button">⚡ 一鍵行針得氣 · 激發經脈傳導波</button>
+        </div>
+
+        <!-- 懸灸溫通滑桿面板 -->
+        <div id="therapyMoxaPane" class="therapy-pane" hidden>
+          <div class="th-slider-head">
+            <span>艾火溫力與熱暈半徑</span>
+            <strong id="moxaStatusBadge" class="th-badge warm">72% · 溫通散寒</strong>
+          </div>
+          <input id="moxaHeatSlider" class="th-slider warm" type="range" min="15" max="100" value="72" aria-label="艾灸溫力強度滑桿">
+          <div class="th-row-actions">
+            <button id="moxaPeckBtn" class="th-toggle-btn" type="button" aria-pressed="false">🔥 雀啄灸律動</button>
+            <button id="moxaBoostBtn" class="th-toggle-btn warm" type="button">✦ 溫陽透穴 (100%)</button>
+          </div>
+        </div>
+
+        <!-- 60s 指壓呼吸導引面板 -->
+        <div id="therapyPressPane" class="therapy-pane press-pane" hidden>
+          <div class="breath-ring-box">
+            <svg class="breath-svg" viewBox="0 0 64 64" aria-hidden="true">
+              <circle class="breath-track" cx="32" cy="32" r="26"></circle>
+              <circle id="pressRingCircle" class="breath-prog" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="163.36"></circle>
+            </svg>
+            <strong id="pressPhaseTime" class="breath-sec">4s</strong>
+          </div>
+          <div class="breath-meta">
+            <strong id="pressPhaseLabel" class="breath-phase-label">吸氣 · 輕觸聚氣</strong>
+            <span id="pressCycleMeta" class="breath-cycle">4s吸 · 4s按 · 4s呼 ｜ 1/5 息 · 餘 60s</span>
+            <div class="breath-btns">
+              <button id="pressPauseBtn" class="th-mini-btn" type="button">⏸ 暫停</button>
+              <button id="pressResetBtn" class="th-mini-btn" type="button">↺ 重置 60s</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="dossier-tabs" role="tablist" aria-label="穴位檔案分頁">
+        <button class="active" data-dtab="locate" role="tab" aria-selected="true">📐 定位與主治</button>
+        <button data-dtab="flow" role="tab" aria-selected="false">🌊 流注與配穴</button>
+      </div>
+
+      <!-- 分頁 1：標籤化定位、骨度公式與點擊症狀標籤 -->
+      <div id="dtabLocate" class="dtab-pane">
+        <div class="info-card compact-card">
+          <div class="locating-head">
+            <div class="section-label" style="margin:0"><span>01</span> 骨度定位與速查標籤</div>
+            <button id="replayGuide" class="replay-guide-btn" type="button" title="重演 3D 體表取穴標尺">↺ 標尺動線</button>
+          </div>
+
+          <div class="visual-chips-row">
+            <span id="regionChip" class="v-chip"></span>
+            <span id="locPosture" class="v-chip cyan"></span>
+            <span id="bilateralBadge" class="v-chip"></span>
+            <span id="locCautionChip" class="v-chip warn" hidden></span>
+          </div>
+
+          <div id="dossierFormulaBar" class="formula-bar"></div>
+
+          <div id="symptomSection" class="symptom-chip-box">
+            <span class="micro-label">點擊症狀反查共振穴：</span>
+            <div id="dossierSymptomChips" class="symptom-chips"></div>
+          </div>
+
+          <details class="compact-details">
+            <summary>📜 《人紀》取穴原文與解剖詳注</summary>
+            <div class="details-prose">
+              <div class="prose-item"><b>解剖部位</b><p id="location"></p></div>
+              <div class="prose-item"><b>標準定位</b><p id="locStandard"></p></div>
+              <div class="prose-item gold"><b>《人紀》要訣</b><p id="locRenji"></p></div>
+              <div id="locCaution" class="prose-item warn" hidden><b>古訓提示</b><p id="locCautionText"></p></div>
+            </div>
+          </details>
+
+          <details class="compact-details">
+            <summary>📏 同身寸與骨度分寸速查</summary>
+            <div id="cunGrid" class="cun-grid"></div>
+          </details>
+        </div>
+
+        <div class="info-card neighbor-card compact-card">
+          <div class="neighbor-head">
+            <div class="section-label" style="margin:0"><span>02</span> 同經穴位鏈</div>
+            <div class="neighbor-nav">
+              <button id="previous" aria-label="上一穴" title="同經上一穴 (←)">←</button>
+              <span id="neighborIndex"></span>
+              <button id="next" aria-label="下一穴" title="同經下一穴 (→)">→</button>
+            </div>
+          </div>
+          <div id="meridianProgress" class="meridian-progress" aria-hidden="true"><i></i></div>
+          <div id="nearby" class="nearby"></div>
+        </div>
+      </div>
+
+      <!-- 分頁 2：子午流注標籤、經典配穴共振與主治流光 -->
+      <div id="dtabFlow" class="dtab-pane" hidden>
+        <div class="info-card compact-card">
+          <div class="locating-head">
+            <div class="section-label" style="margin:0"><span>03</span> 子午流注與循行</div>
+            <button id="openDialFromDossier" class="replay-guide-btn" type="button">🧭 撥盤演練</button>
+          </div>
+          <div id="shichenDetail" class="visual-chips-row"></div>
+        </div>
+
+        <div class="info-card combo-card compact-card">
+          <div class="combo-head">
+            <div class="section-label" style="margin:0"><span>04</span> 經典配穴三維共振</div>
+            <button id="clearComboBtn" class="combo-clear-btn" hidden type="button">✕ 清除</button>
+          </div>
+          <div id="comboPills" class="combo-pills"></div>
+          <div id="comboNote" class="combo-note" hidden></div>
+        </div>
+
+        <section class="effects-card compact-card">
+          <div class="effects-header">
+            <div class="section-label"><span>05</span> 主治部位流光</div>
+            <span id="effectKind" class="effect-kind"></span>
+          </div>
+          <div id="effectTargetChips" class="visual-chips-row"></div>
+
+          <div class="effect-controls">
+            <label class="toggle-pill"><input id="showEffects" type="checkbox" checked><span>三維流光</span></label>
+            <button id="pauseEffects" type="button">暫停</button>
+            <button id="fitEffects" type="button">全路徑</button>
+          </div>
+
+          <div id="effectExamples" class="effect-examples"></div>
+
+          <details class="compact-details">
+            <summary>📖 傳統主治文獻與說明</summary>
+            <div class="details-prose">
+              <p id="effectSummary"></p>
+              <a id="effectSource" class="source-link" target="_blank" rel="noreferrer">查閱資料來源文獻 ↗</a>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <div class="micro-note">
+        <span>⚠ 文化與三維教學示意，非臨床診療依據</span>
+        <a href="https://en.wikipedia.org/wiki/List_of_acupuncture_points" target="_blank" rel="noreferrer">WHO 標準 ↗</a>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span>⚠ 本站僅供中醫文化科普與 3D 教學示意，非醫療建議或臨床取穴依據；身體不適請就醫。</span>
+    <span id="footerCount"></span>
+    <span>原作：<a href="https://github.com/aicuc/acupoint" target="_blank" rel="noopener noreferrer">aicuc/acupoint</a>（MIT）· 人體模型：MakeHuman（CC0）</span>
+  </footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
