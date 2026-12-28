@@ -3694,8 +3694,34 @@ footer a {
   }
   .point-list {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
     gap: 5px;
+  }
+  /* Tight columns: shorten the channel/region text, never the name or the code. */
+  .point-row {
+    min-width: 0;
+  }
+  .point-row .row-main,
+  .point-row .row-meta code {
+    flex-shrink: 0;
+  }
+  .point-row .row-meta {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .point-row .row-meta small {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* While searching, the matched symptom takes the place of the key-point badge. */
+  .point-row .key-badge:has(+ .fx-badge) {
+    display: none;
+  }
+  .point-row .fx-badge {
+    max-width: 48px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
